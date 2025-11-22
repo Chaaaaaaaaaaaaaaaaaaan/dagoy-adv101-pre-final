@@ -1,78 +1,176 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { useState, useEffect } from 'react';
+import { Trash2, Edit3, Check, X, Plus } from 'lucide-react';
 
 export default function Home() {
+  const [todos, setTodos] = useState([]);
+  const [input, setInput] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [editText, setEditText] = useState('');
+  const [tab, setTab] = useState('todo');
+  const [search, setSearch] = useState('');
+
+  // Load todos from localStorage when page loads
+  useEffect(() => {
+    const saved = localStorage.getItem('my-todos');
+    if (saved) setTodos(JSON.parse(saved));
+  }, []);
+
+  // Save todos every time they change
+  useEffect(() => {
+    localStorage.setItem('my-todos', JSON.stringify(todos));
+  }, [todos]);
+
+  const addTodo = () => {
+    if (!input.trim()) return;
+    const newTodo = {
+      id: Date.now(),
+      text: input.trim(),
+      completed: false
+    };
+    setTodos([newTodo, ...todos]);
+    setInput('');
+  };
+
+  const toggleTodo = (id) => {
+    setTodos(todos.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+  };
+
+  const deleteTodo = (id) => {
+    setTodos(todos.filter(t => t.id !== id));
+  };
+
+  const startEdit = (id, text) => {
+    setEditingId(id);
+    setEditText(text);
+  };
+
+  const saveEdit = () => {
+    if (editText.trim() && editingId !== null) {
+      setTodos(todos.map(t => t.id === editingId ? { ...t, text: editText.trim() } : t));
+    }
+    setEditingId(null);
+    setEditText('');
+  };
+
+  const filtered = todos
+    .filter(todo => tab === 'todo' ? !todo.completed : todo.completed)
+    .filter(todo => todo.text.toLowerCase().includes(search.toLowerCase()));
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black`}
-    >
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the index.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-100 py-12 px-4">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
+          <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-8 text-white text-center">
+            <h1 className="text-4xl font-bold">My Todo App</h1>
+            <p className="mt-2 opacity-90">  Always remember your task</p>
+          </div>
+
+          <div className="p-8 space-y-6">
+            {/* Add new todo */}
+            <div className="flex gap-3">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addTodo()}
+                placeholder="Add a new task..."
+                className="flex-1 px-5 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-300 text-lg"
+              />
+              <button
+                onClick={addTodo}
+                className="px-8 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 flex items-center gap-2 font-semibold"
+              >
+                <Plus size={24} /> Add
+              </button>
+            </div>
+
+            {/* Search */}
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search tasks..."
+              className="w-full px-5 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-purple-300"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs/pages/getting-started?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+            {/* Tabs */}
+            <div className="flex border-b-2 border-gray-200">
+              <button
+                onClick={() => setTab('todo')}
+                className={`px-10 py-4 font-bold text-lg ${tab === 'todo' ? 'text-blue-600 border-b-4 border-blue-600' : 'text-gray-500'}`}
+              >
+                To Do ({todos.filter(t => !t.completed).length})
+              </button>
+              <button
+                onClick={() => setTab('completed')}
+                className={`px-10 py-4 font-bold text-lg ${tab === 'completed' ? 'text-blue-600 border-b-4 border-blue-600' : 'text-gray-500'}`}
+              >
+                Completed ({todos.filter(t => t.completed).length})
+              </button>
+            </div>
+
+            {/* Todo List */}
+            <div className="space-y-4">
+              {filtered.length === 0 ? (
+                <p className="text-center text-gray-500 py-10 text-xl">
+                  {search ? 'No tasks found' : 'No tasks yet! Add one above'}
+                </p>
+              ) : (
+                filtered.map(todo => (
+                  <div
+                    key={todo.id}
+                    className={`flex items-center gap-4 p-5 rounded-xl border-2 transition-all ${todo.completed ? 'bg-gray-100 border-gray-300' : 'bg-white border-gray-400 shadow-md'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={todo.completed}
+                      onChange={() => toggleTodo(todo.id)}
+                      className="w-6 h-6 text-blue-600 rounded"
+                    />
+
+                    {editingId === todo.id ? (
+                      <input
+                        type="text"
+                        value={editText}
+                        onChange={(e) => setEditText(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
+                        className="flex-1 px-4 py-2 border-2 border-blue-500 rounded-lg text-lg"
+                        autoFocus
+                      />
+                    ) : (
+                      <span className={`flex-1 text-xl ${todo.completed ? 'line-through text-gray-500' : 'text-gray-800'}`}>
+                        {todo.text}
+                      </span>
+                    )}
+
+                    <div className="flex gap-3">
+                      {editingId === todo.id ? (
+                        <>
+                          <button onClick={saveEdit} className="text-green-600 hover:text-green-800">
+                            <Check size={28} />
+                          </button>
+                          <button onClick={() => setEditingId(null)} className="text-red-600 hover:text-red-800">
+                            <X size={28} />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button onClick={() => startEdit(todo.id, todo.text)} className="text-blue-600 hover:text-blue-800">
+                            <Edit3 size={24} />
+                          </button>
+                          <button onClick={() => deleteTodo(todo.id)} className="text-red-600 hover:text-red-800">
+                            <Trash2 size={24} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
